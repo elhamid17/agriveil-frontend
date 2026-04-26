@@ -2,8 +2,17 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 
-// Données fictives en attendant le backend
+const ParcelleMap = dynamic(() => import('@/components/map/ParcelleMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-96 bg-gray-100 rounded-xl flex items-center justify-center text-gray-400">
+      Chargement de la carte...
+    </div>
+  ),
+});
+
 const MOCK_PARCELLES = [
   { id: '1', nom: 'Parcelle Nord', surface: 4.5, culture: 'Maïs', statut: 'active' },
   { id: '2', nom: 'Parcelle Sud', surface: 2.8, culture: 'Blé', statut: 'active' },
@@ -31,6 +40,11 @@ export default function ParcellesPage() {
         <button className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
           + Ajouter une parcelle
         </button>
+      </div>
+
+      {/* Carte Mapbox */}
+      <div className="mb-6">
+        <ParcelleMap />
       </div>
 
       {/* Liste des parcelles */}
