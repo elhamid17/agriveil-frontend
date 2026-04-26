@@ -1,29 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,700;0,900;1,300&family=DM+Mono:wght@300;400;500&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 355.7 100% 97.3%;
-    --border: 214.3 31.8% 91.4%;
-    --radius: 0.5rem;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-  }
-
-  * {
-    border-color: hsl(var(--border));
-  }
-
-  body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-  }
+:root {
+  --soil:    #1a1208;
+  --earth:   #2a1f0e;
+  --clay:    #3d2c14;
+  --bark:    #5c3d1e;
+  --sand:    #c8a876;
+  --wheat:   #e8c97a;
+  --cream:   #f5ead8;
+  --leaf:    #4a7c59;
+  --leaf2:   #6aad7a;
+  --leaf3:   #9dd4a8;
+  --water:   #3a7abf;
+  --water2:  #5b9fd4;
+  --sky:     #a8d4f0;
+  --alert:   #c0392b;
+  --sun:     #f0a500;
+  --border:  rgba(200,168,118,0.18);
+  --border2: rgba(200,168,118,0.35);
 }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--soil);
+  color: var(--cream);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -20%; left: 30%;
+  width: 60vw; height: 60vw;
+  background: radial-gradient(ellipse, rgba(74,124,89,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--soil); }
+::-webkit-scrollbar-thumb { background: var(--bark); border-radius: 2px; }
