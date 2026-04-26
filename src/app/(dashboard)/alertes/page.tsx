@@ -4,130 +4,109 @@
 import { useState } from 'react';
 
 const MOCK_ALERTES = [
-  {
-    id: '1',
-    titre: 'Humidité sol critique',
-    message: 'La parcelle Nord a une humidité sol inférieure à 20%.',
-    parcelle: 'Parcelle Nord',
-    type: 'danger',
-    date: '2026-04-26 06:32',
-    lue: false,
-  },
-  {
-    id: '2',
-    titre: 'Température élevée',
-    message: 'Température supérieure à 38°C détectée sur la Parcelle Est.',
-    parcelle: 'Parcelle Est',
-    type: 'warning',
-    date: '2026-04-26 05:15',
-    lue: false,
-  },
-  {
-    id: '3',
-    titre: 'Capteur C3 déconnecté',
-    message: 'Le capteur C3 ne répond plus depuis 2 heures.',
-    parcelle: 'Parcelle Est',
-    type: 'danger',
-    date: '2026-04-25 22:10',
-    lue: true,
-  },
-  {
-    id: '4',
-    titre: 'Arrosage complété',
-    message: 'L\'arrosage matinal de la Parcelle Sud s\'est terminé avec succès.',
-    parcelle: 'Parcelle Sud',
-    type: 'info',
-    date: '2026-04-25 06:45',
-    lue: true,
-  },
+  { id: '1', type: 'crit', icon: '🚨', titre: 'Humidité sol critique',     message: 'La parcelle Nord a une humidité sol inférieure à 20%.', parcelle: 'Parcelle A · Zone 1', date: '26 avr · 06:32', lue: false },
+  { id: '2', type: 'warn', icon: '⚠️', titre: 'Température élevée',        message: 'Température supérieure à 38°C détectée sur la Parcelle Est.', parcelle: 'Parcelle Est', date: '26 avr · 05:15', lue: false },
+  { id: '3', type: 'crit', icon: '🚨', titre: 'Capteur C3 déconnecté',     message: 'Le capteur C3 ne répond plus depuis 2 heures.', parcelle: 'Parcelle Est', date: '25 avr · 22:10', lue: true },
+  { id: '4', type: 'ok',   icon: '✅', titre: 'Arrosage Zone A complété',  message: 'L\'arrosage matinal s\'est terminé avec succès. 840L utilisés.', parcelle: 'Parcelle A · Zone 1', date: '25 avr · 06:45', lue: true },
+  { id: '5', type: 'info', icon: 'ℹ️', titre: 'Mise à jour firmware',      message: 'Une mise à jour est disponible pour 3 capteurs ESP32.', parcelle: 'Système', date: '24 avr · 18:00', lue: true },
 ];
 
-const TYPE_STYLES: Record<string, { bg: string; badge: string; icon: string }> = {
-  danger:  { bg: 'border-red-400',    badge: 'bg-red-100 text-red-600',     icon: '🚨' },
-  warning: { bg: 'border-yellow-400', badge: 'bg-yellow-100 text-yellow-700', icon: '⚠️' },
-  info:    { bg: 'border-blue-400',   badge: 'bg-blue-100 text-blue-600',   icon: 'ℹ️' },
+const TYPE_STYLES: Record<string, { border: string; bg: string; badge: string; badgeText: string }> = {
+  crit: { border: 'var(--alert)',  bg: 'rgba(192,57,43,0.08)',   badge: 'rgba(192,57,43,0.2)',  badgeText: 'var(--alert)' },
+  warn: { border: 'var(--sun)',    bg: 'rgba(240,165,0,0.06)',   badge: 'rgba(240,165,0,0.2)',  badgeText: 'var(--sun)' },
+  ok:   { border: 'var(--leaf2)', bg: 'rgba(74,124,89,0.06)',   badge: 'rgba(74,124,89,0.2)',  badgeText: 'var(--leaf3)' },
+  info: { border: 'var(--water2)',bg: 'rgba(58,122,191,0.06)',  badge: 'rgba(58,122,191,0.2)', badgeText: 'var(--sky)' },
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  crit: 'CRITIQUE', warn: 'ATTENTION', ok: 'OK', info: 'INFO',
 };
 
 export default function AlertesPage() {
   const [alertes, setAlertes] = useState(MOCK_ALERTES);
 
   function marquerLue(id: string) {
-    setAlertes((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, lue: true } : a))
-    );
+    setAlertes(prev => prev.map(a => a.id === id ? { ...a, lue: true } : a));
   }
 
   function toutMarquerLu() {
-    setAlertes((prev) => prev.map((a) => ({ ...a, lue: true })));
+    setAlertes(prev => prev.map(a => ({ ...a, lue: true })));
   }
 
-  const nonLues = alertes.filter((a) => !a.lue).length;
+  const nonLues = alertes.filter(a => !a.lue).length;
 
   return (
-    <div>
+    <>
       {/* En-tête */}
-      <div className="flex items-center justify-between mb-6">
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">🚨 Alertes</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            {nonLues} non lue{nonLues > 1 ? 's' : ''}
-            · {alertes.length} au total
-          </p>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>
+            Alertes
+          </div>
+          <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)', letterSpacing: '1px' }}>
+            {nonLues} non lue{nonLues > 1 ? 's' : ''} · {alertes.length} au total
+          </div>
         </div>
         {nonLues > 0 && (
           <button
             onClick={toutMarquerLu}
-            className="text-sm text-green-600 hover:text-green-800 font-medium transition"
+            style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '1px', padding: '8px 18px', cursor: 'pointer', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--sand)', textTransform: 'uppercase' }}
           >
             ✓ Tout marquer comme lu
           </button>
         )}
       </div>
 
-      {/* Liste des alertes */}
-      <div className="grid grid-cols-1 gap-4">
-        {alertes.map((alerte) => {
-          const style = TYPE_STYLES[alerte.type];
-          return (
-            <div
-              key={alerte.id}
-              className={`bg-white rounded-xl shadow p-6 flex items-start justify-between border-l-4 ${style.bg} ${
-                !alerte.lue ? 'opacity-100' : 'opacity-60'
-              }`}
-            >
-              <div className="flex items-start gap-4">
-                <div className="text-2xl mt-1">{style.icon}</div>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <h2 className="font-semibold text-gray-800">{alerte.titre}</h2>
-                    {!alerte.lue && (
-                      <span className="w-2 h-2 bg-red-500 rounded-full inline-block" />
-                    )}
-                  </div>
-                  <p className="text-sm text-gray-600">{alerte.message}</p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {alerte.parcelle} · {alerte.date}
-                  </p>
-                </div>
-              </div>
+      {/* Liste alertes */}
+      <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>🔔 Toutes les alertes</div>
+        </div>
+        <div style={{ padding: '12px 20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {alertes.map((a) => {
+            const s = TYPE_STYLES[a.type];
+            return (
+              <div key={a.id} style={{
+                display: 'flex', alignItems: 'flex-start', gap: '14px',
+                padding: '14px 16px',
+                background: a.lue ? 'var(--clay)' : s.bg,
+                border: '1px solid var(--border)',
+                borderLeft: `3px solid ${a.lue ? 'rgba(200,168,118,0.2)' : s.border}`,
+                opacity: a.lue ? 0.6 : 1,
+                transition: 'opacity .2s',
+              }}>
+                {/* Icône */}
+                <span style={{ fontSize: '18px', flexShrink: 0, marginTop: '2px' }}>{a.icon}</span>
 
-              <div className="flex items-center gap-3 ml-4">
-                <span className={`text-xs font-semibold px-3 py-1 rounded-full ${style.badge}`}>
-                  {alerte.type}
-                </span>
-                {!alerte.lue && (
+                {/* Contenu */}
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '13px', color: 'var(--cream)', fontWeight: 500 }}>{a.titre}</span>
+                    {!a.lue && <span style={{ width: '6px', height: '6px', background: 'var(--alert)', borderRadius: '50%', display: 'inline-block', flexShrink: 0 }} />}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.6)', marginBottom: '4px' }}>{a.message}</div>
+                  <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px' }}>{a.parcelle} · {a.date}</div>
+                </div>
+
+                {/* Badge type */}
+                <div style={{ fontSize: '9px', padding: '3px 8px', letterSpacing: '1px', textTransform: 'uppercase', background: s.badge, color: s.badgeText, flexShrink: 0 }}>
+                  {TYPE_LABELS[a.type]}
+                </div>
+
+                {/* Bouton lu */}
+                {!a.lue && (
                   <button
-                    onClick={() => marquerLue(alerte.id)}
-                    className="text-xs text-gray-400 hover:text-green-600 transition"
+                    onClick={() => marquerLue(a.id)}
+                    style={{ fontSize: '9px', letterSpacing: '1px', textTransform: 'uppercase', background: 'transparent', border: '1px solid var(--border)', color: 'rgba(200,168,118,0.5)', padding: '3px 8px', cursor: 'pointer', flexShrink: 0 }}
                   >
                     ✓ Lu
                   </button>
                 )}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
