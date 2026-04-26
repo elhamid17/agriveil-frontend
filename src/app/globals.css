@@ -46,3 +46,10 @@ body::before {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: var(--soil); }
 ::-webkit-scrollbar-thumb { background: var(--bark); border-radius: 2px; }
+
+@media (max-width: 768px) {
+  .shell {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: 64px auto 1fr !important;
+  }
+}
