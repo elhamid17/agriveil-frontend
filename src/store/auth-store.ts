@@ -17,6 +17,15 @@ interface AuthState {
   logout: () => void;
 }
 
+// Helpers cookies
+function setCookie(name: string, value: string) {
+  document.cookie = `${name}=${value}; path=/; max-age=${60 * 60 * 24 * 7}`; // 7 jours
+}
+
+function deleteCookie(name: string) {
+  document.cookie = `${name}=; path=/; max-age=0`;
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -24,14 +33,18 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
 
-      login: (token, user) =>
-        set({ token, user, isAuthenticated: true }),
+      login: (token, user) => {
+        setCookie('agriveil-token', token);
+        set({ token, user, isAuthenticated: true });
+      },
 
-      logout: () =>
-        set({ token: null, user: null, isAuthenticated: false }),
+      logout: () => {
+        deleteCookie('agriveil-token');
+        set({ token: null, user: null, isAuthenticated: false });
+      },
     }),
     {
-      name: 'agriveil-auth', // clé dans localStorage
+      name: 'agriveil-auth',
     }
   )
 );
