@@ -1,92 +1,110 @@
+// src/app/(dashboard)/capteurs/page.tsx
 'use client';
 
 import { useState } from 'react';
 import { useCapteursRealtime } from '@/hooks/use-capteurs-realtime';
 
 const MOCK_CAPTEURS = [
-  { id: 'capteur-a1', nom: 'Capteur A1', parcelle: 'Parcelle Nord', parcelleId: 'parcelle-1', type: 'Température / Humidité', statut: 'connecté', batterie: 85 },
-  { id: 'capteur-b2', nom: 'Capteur B2', parcelle: 'Parcelle Sud', parcelleId: 'parcelle-2', type: 'Humidité sol', statut: 'connecté', batterie: 52 },
-  { id: 'capteur-c3', nom: 'Capteur C3', parcelle: 'Parcelle Est', parcelleId: 'parcelle-3', type: 'Température / Humidité', statut: 'déconnecté', batterie: 12 },
+  { id: 'capteur-a1', nom: 'Temp. Blé Nord',     parcelle: 'Parcelle A · Zone 1', type: 't', icon: '🌡️', statut: 'connecté',    batterie: 85, valeur: '22.4', unite: '°C', color: 'var(--wheat)' },
+  { id: 'capteur-b2', nom: 'Hum. Légumes Sud',   parcelle: 'Parcelle C · Zone 2', type: 'h', icon: '💧', statut: 'connecté',    batterie: 72, valeur: '71',   unite: '%',  color: 'var(--sky)' },
+  { id: 'capteur-b3', nom: 'Humidité sol Maïs',  parcelle: 'Parcelle D · Zone 3', type: 's', icon: '🌱', statut: 'connecté',    batterie: 52, valeur: '34',   unite: '%',  color: 'var(--leaf3)' },
+  { id: 'capteur-c1', nom: 'Pluviomètre',        parcelle: 'Station centrale',    type: 'r', icon: '🌧️', statut: 'connecté',    batterie: 91, valeur: '0.8',  unite: 'mm', color: 'var(--sky)' },
+  { id: 'capteur-c2', nom: 'Luminosité',         parcelle: 'Station centrale',    type: 'r', icon: '☀️', statut: 'connecté',    batterie: 91, valeur: '600',  unite: 'lx', color: 'var(--wheat)' },
+  { id: 'capteur-c3', nom: 'Capteur C3',         parcelle: 'Parcelle Est',        type: 't', icon: '🌡️', statut: 'déconnecté',  batterie: 12, valeur: '--',   unite: '',   color: 'var(--alert)' },
 ];
-
-const STATUT_COLORS: Record<string, string> = {
-  'connecté': 'bg-green-100 text-green-700',
-  'déconnecté': 'bg-red-100 text-red-600',
-};
-
-function BatterieBar({ niveau }: { niveau: number }) {
-  const color = niveau > 50 ? 'bg-green-500' : niveau > 20 ? 'bg-yellow-400' : 'bg-red-500';
-  return (
-    <div className="flex items-center gap-2">
-      <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${niveau}%` }} />
-      </div>
-      <span className="text-xs text-gray-500">{niveau}%</span>
-    </div>
-  );
-}
 
 export default function CapteursPage() {
   const [capteurs] = useState(MOCK_CAPTEURS);
-  const { donnees, isConnected } = useCapteursRealtime('parcelle-1');
+  const { isConnected } = useCapteursRealtime('parcelle-1');
+
+  const connectes   = capteurs.filter(c => c.statut === 'connecté').length;
+  const deconnectes = capteurs.filter(c => c.statut === 'déconnecté').length;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
+    <>
+      {/* En-tête */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">📡 Mes Capteurs</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            {capteurs.filter(c => c.statut === 'connecté').length} connectés
-            · {capteurs.filter(c => c.statut === 'déconnecté').length} déconnectés
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-sm">
-            <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-gray-300'}`} />
-            <span className="text-gray-500">{isConnected ? 'Temps réel actif' : 'Temps réel inactif'}</span>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>
+            Capteurs
           </div>
-          <button className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
-            + Ajouter un capteur
+          <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)', letterSpacing: '1px' }}>
+            {connectes} connectés · {deconnectes} déconnectés · {capteurs.length} au total
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          {/* Indicateur temps réel */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase', color: isConnected ? 'var(--leaf2)' : 'rgba(200,168,118,0.4)', background: isConnected ? 'rgba(74,124,89,0.15)' : 'rgba(200,168,118,0.05)', border: `1px solid ${isConnected ? 'rgba(74,124,89,0.3)' : 'var(--border)'}`, padding: '4px 12px' }}>
+            <span style={{ width: '6px', height: '6px', background: isConnected ? 'var(--leaf2)' : 'rgba(200,168,118,0.3)', borderRadius: '50%', display: 'inline-block' }} />
+            {isConnected ? 'Temps réel actif' : 'Temps réel inactif'}
+          </div>
+          <button style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '1px', padding: '8px 18px', cursor: 'pointer', border: '1px solid var(--leaf)', background: 'var(--leaf)', color: 'var(--cream)', textTransform: 'uppercase' }}>
+            + Ajouter
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4">
-        {capteurs.map((capteur) => {
-          const d = donnees[capteur.id];
-          return (
-            <div key={capteur.id} className="bg-white rounded-xl shadow p-6 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-2xl">📡</div>
-                <div>
-                  <h2 className="font-semibold text-gray-800">{capteur.nom}</h2>
-                  <p className="text-sm text-gray-500">{capteur.type} · {capteur.parcelle}</p>
+      {/* Liste capteurs */}
+      <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>📡 Liste des capteurs</div>
+          <span style={{ fontSize: '10px', color: 'var(--sand)', opacity: .6, letterSpacing: '1px', textTransform: 'uppercase' }}>TOUS →</span>
+        </div>
+        <div style={{ padding: '0 20px' }}>
+          {capteurs.map((c, i) => (
+            <div key={c.id} style={{
+              display: 'flex', alignItems: 'center', gap: '16px',
+              padding: '16px 0',
+              borderBottom: i < capteurs.length - 1 ? '1px solid var(--border)' : 'none',
+              cursor: 'pointer',
+            }}>
+              {/* Icône */}
+              <div style={{
+                width: '40px', height: '40px', borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '16px', flexShrink: 0,
+                background: 'rgba(200,168,118,0.08)',
+                border: '1px solid var(--border)',
+              }}>
+                {c.icon}
+              </div>
+
+              {/* Infos */}
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: '13px', color: 'var(--cream)', marginBottom: '2px' }}>{c.nom}</div>
+                <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)' }}>{c.parcelle}</div>
+                {/* Barre batterie */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                  <div style={{ height: '3px', width: '80px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${c.batterie}%`, background: c.batterie > 50 ? 'var(--leaf2)' : c.batterie > 20 ? 'var(--sun)' : 'var(--alert)', borderRadius: '2px', transition: 'width .8s' }} />
+                  </div>
+                  <span style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)' }}>{c.batterie}%</span>
                 </div>
               </div>
-              <div className="flex items-center gap-8">
-                <div className="text-center">
-                  <p className="text-xs text-gray-400 mb-1">Valeur (temps réel)</p>
-                  {d ? (
-                    <span className="font-semibold text-orange-600">
-                      {capteur.type === 'Humidité sol' ? `${d.humidite_sol}%` : `${d.temperature}°C · ${d.humidite}%`}
-                    </span>
-                  ) : (
-                    <span className="text-gray-400 text-sm">En attente...</span>
-                  )}
+
+              {/* Valeur temps réel */}
+              <div style={{ textAlign: 'right', minWidth: '80px' }}>
+                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '22px', fontWeight: 700, color: c.color, lineHeight: 1 }}>
+                  {c.valeur}<span style={{ fontSize: '11px', color: 'rgba(200,168,118,0.4)', marginLeft: '2px' }}>{c.unite}</span>
                 </div>
-                <div>
-                  <p className="text-xs text-gray-400 mb-1">Batterie</p>
-                  <BatterieBar niveau={capteur.batterie} />
-                </div>
-                <span className={`text-xs font-semibold px-3 py-1 rounded-full ${STATUT_COLORS[capteur.statut]}`}>
-                  {capteur.statut}
-                </span>
-                <button className="text-sm text-green-600 hover:text-green-800 font-medium transition">Voir →</button>
               </div>
+
+              {/* Statut */}
+              <div style={{
+                fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', padding: '4px 10px',
+                background: c.statut === 'connecté' ? 'rgba(74,124,89,0.2)' : 'rgba(192,57,43,0.15)',
+                color: c.statut === 'connecté' ? 'var(--leaf3)' : 'var(--alert)',
+                border: `1px solid ${c.statut === 'connecté' ? 'rgba(74,124,89,0.4)' : 'rgba(192,57,43,0.3)'}`,
+                minWidth: '100px', textAlign: 'center',
+              }}>
+                ● {c.statut}
+              </div>
+
+              <span style={{ fontSize: '12px', color: 'var(--sand)', opacity: .6 }}>Voir →</span>
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
