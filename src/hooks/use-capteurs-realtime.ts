@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { useSocket } from './use-socket';
 
 export interface DonneeCapteur {
-  capteurId: string;
-  temperature?: number;
-  humidite?: number;
-  humidite_sol?: number;
-  timestamp: string;
+  device_id:      string;
+  temperature:    number;
+  humidity_air:   number;
+  humidity_soil:  number;
+  battery_level:  number;
+  recorded_at:    string;
 }
 
 export function useCapteursRealtime(parcelleId: string) {
@@ -19,16 +20,17 @@ export function useCapteursRealtime(parcelleId: string) {
 
     socket.emit('subscribe:parcelle', { parcelleId });
 
-    socket.on('capteur:data', (data: DonneeCapteur) => {
+    // Event corrigé : "sensor.reading" au lieu de "capteur:data"
+    socket.on('sensor.reading', (data: DonneeCapteur) => {
       setDonnees((prev) => ({
         ...prev,
-        [data.capteurId]: data,
+        [data.device_id]: data,
       }));
     });
 
     return () => {
       socket.emit('unsubscribe:parcelle', { parcelleId });
-      socket.off('capteur:data');
+      socket.off('sensor.reading');
     };
   }, [socket, isConnected, parcelleId]);
 

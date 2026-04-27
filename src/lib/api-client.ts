@@ -1,23 +1,30 @@
 // src/lib/api-client.ts
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+const API_PREFIX  = '/api/v1';
 
-async function getToken(): Promise<string | null> {
-  // À adapter selon votre solution de stockage du JWT (cookie, localStorage, Zustand...)
-  return localStorage.getItem('access_token');
+function getToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const auth = localStorage.getItem('agriveil-auth');
+    if (!auth) return null;
+    const parsed = JSON.parse(auth);
+    return parsed?.state?.token ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function apiClient<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = await getToken();
+  const token = getToken();
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await fetch(`${API_BASE_URL}${API_PREFIX}${endpoint}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      // Le tenant_id est lu automatiquement depuis le JWT côté backend
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
