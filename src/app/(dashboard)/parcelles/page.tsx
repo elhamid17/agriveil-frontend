@@ -1,7 +1,7 @@
-// src/app/(dashboard)/parcelles/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useParcelles } from '@/hooks/use-parcelles';
 import dynamic from 'next/dynamic';
 
 const ParcelleMap = dynamic(() => import('@/components/map/ParcelleMap'), {
@@ -13,26 +13,20 @@ const ParcelleMap = dynamic(() => import('@/components/map/ParcelleMap'), {
   ),
 });
 
-const MOCK_PARCELLES = [
-  { id: '1', nom: 'Blé Nord',      surface: 4.5, culture: 'Blé',       statut: 'active',   capteurs: 5, humidite: 71 },
-  { id: '2', nom: 'Maïs Est',      surface: 2.8, culture: 'Maïs',      statut: 'active',   capteurs: 4, humidite: 58 },
-  { id: '3', nom: 'Légumes Sud',   surface: 6.1, culture: 'Légumes',   statut: 'active',   capteurs: 3, humidite: 62 },
-  { id: '4', nom: 'Parcelle Est',  surface: 3.2, culture: 'Tournesol', statut: 'inactive', capteurs: 0, humidite: 34 },
-];
-
 export default function ParcellesPage() {
-  const [parcelles] = useState(MOCK_PARCELLES);
+  const router = useRouter();
+  const { data: parcelles, isLoading, isError } = useParcelles();
+
+  if (isLoading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'rgba(200,168,118,0.4)', fontSize: '11px', letterSpacing: '2px' }}>Chargement des parcelles...</div>;
+  if (isError)   return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'var(--alert)', fontSize: '11px' }}>⚠️ Impossible de charger les parcelles.</div>;
 
   return (
     <>
-      {/* En-tête */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>
-            Mes Parcelles
-          </div>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>Mes Parcelles</div>
           <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)', letterSpacing: '1px' }}>
-            {parcelles.filter(p => p.statut === 'active').length} actives · {parcelles.length} au total
+            {parcelles?.filter(p => p.statut === 'active').length} actives · {parcelles?.length} au total
           </div>
         </div>
         <button style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '1px', padding: '8px 18px', cursor: 'pointer', border: '1px solid var(--leaf)', background: 'var(--leaf)', color: 'var(--cream)', textTransform: 'uppercase' }}>
@@ -40,7 +34,6 @@ export default function ParcellesPage() {
         </button>
       </div>
 
-      {/* Carte Mapbox */}
       <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>🗺️ Carte satellite</div>
@@ -51,44 +44,31 @@ export default function ParcellesPage() {
         </div>
       </div>
 
-      {/* Liste */}
       <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>🌾 Liste des parcelles</div>
         </div>
-        <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '0' }}>
-          {parcelles.map((p) => (
-            <div key={p.id} style={{
-              display: 'flex', alignItems: 'center', gap: '20px',
-              padding: '16px 0',
-              borderBottom: '1px solid var(--border)',
-              cursor: 'pointer',
-            }}>
-              {/* Couleur statut */}
+        <div style={{ padding: '20px', display: 'flex', flexDirection: 'column' }}>
+          {parcelles?.map((p, i) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '16px 0', borderBottom: i < (parcelles.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
               <div style={{ width: '4px', height: '48px', background: p.statut === 'active' ? 'var(--leaf2)' : 'rgba(200,168,118,0.2)', borderRadius: '2px', flexShrink: 0 }} />
-
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '16px', fontWeight: 700, color: 'var(--cream)', marginBottom: '4px' }}>{p.nom}</div>
-                <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)' }}>{p.culture} · {p.surface} ha · {p.capteurs} capteurs</div>
+                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '16px', fontWeight: 700, color: 'var(--cream)', marginBottom: '4px' }}>{p.name}</div>
+                <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)' }}>{p.culture} · {p.surface} ha</div>
               </div>
-
-              {/* Humidité */}
               <div style={{ textAlign: 'center', minWidth: '80px' }}>
-                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '24px', fontWeight: 900, color: 'var(--leaf3)', lineHeight: 1 }}>{p.humidite}%</div>
+                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '24px', fontWeight: 900, color: 'var(--leaf3)', lineHeight: 1 }}>--</div>
                 <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px', textTransform: 'uppercase' }}>Humidité sol</div>
               </div>
-
-              {/* Statut */}
-              <div style={{
-                fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', padding: '4px 10px',
-                background: p.statut === 'active' ? 'rgba(74,124,89,0.2)' : 'rgba(200,168,118,0.08)',
-                color: p.statut === 'active' ? 'var(--leaf3)' : 'rgba(200,168,118,0.4)',
-                border: `1px solid ${p.statut === 'active' ? 'rgba(74,124,89,0.4)' : 'var(--border)'}`,
-              }}>
+              <div style={{ fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', padding: '4px 10px', background: p.statut === 'active' ? 'rgba(74,124,89,0.2)' : 'rgba(200,168,118,0.08)', color: p.statut === 'active' ? 'var(--leaf3)' : 'rgba(200,168,118,0.4)', border: `1px solid ${p.statut === 'active' ? 'rgba(74,124,89,0.4)' : 'var(--border)'}` }}>
                 ● {p.statut}
               </div>
-
-              <span style={{ fontSize: '12px', color: 'var(--sand)', cursor: 'pointer', opacity: .6 }}>Voir →</span>
+              <span
+                onClick={() => router.push(`/parcelles/${p.id}`)}
+                style={{ fontSize: '12px', color: 'var(--sand)', opacity: .6, cursor: 'pointer' }}
+              >
+                Voir →
+              </span>
             </div>
           ))}
         </div>
