@@ -25,7 +25,7 @@ export default function ProvisionPage() {
   } | null>(null);
 
   // Seul l'admin peut accéder à cette page
-  if (user?.role !== 'admin') {
+  if (user?.role !== 'SUPER_ADMIN') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '400px', gap: '16px' }}>
         <div style={{ fontSize: '48px' }}>🔒</div>

@@ -10,12 +10,21 @@ export interface Alerte {
   device_id:  string;
   created_at: string;
   read:       boolean;
+  status:     string;
 }
 
 export function useAlertes() {
   return useQuery({
     queryKey: ['alerts'],
     queryFn:  () => apiClient<Alerte[]>('/alerts'),
-    refetchInterval: 30000, // Rafraîchit toutes les 30 secondes
+    refetchInterval: 30000,
+  });
+}
+
+export function useActiveAlertes() {
+  return useQuery({
+    queryKey: ['alerts', 'active'],
+    queryFn:  () => apiClient<Alerte[]>('/alerts?status=ACTIVE'),
+    refetchInterval: 30000,
   });
 }
