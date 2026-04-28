@@ -4,11 +4,13 @@
 import { useState } from 'react';
 import { useCapteurs } from '@/hooks/use-capteurs';
 import { useAnalyticsHistory, useAnalyticsHourly } from '@/hooks/use-analytics';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import {
   AreaChart, Area, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts';
 
+const isMobile = useIsMobile();
 const PERIODES = [
   { label: "Aujourd'hui", hours: 24  },
   { label: '7 derniers jours', hours: 168 },
@@ -94,7 +96,7 @@ export default function HistoriquesPage() {
       </div>
 
       {/* KPI rapides */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px' }}>
         {[
           { label: 'Temp. moy.',     val: loadingHistory ? '...' : `${tempMoy}°`,   color: 'var(--wheat)',  icon: '🌡️' },
           { label: 'Hum. air moy.',  val: loadingHistory ? '...' : `${humAirMoy}%`, color: 'var(--sky)',    icon: '💧' },

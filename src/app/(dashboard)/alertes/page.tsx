@@ -40,7 +40,7 @@ export default function AlertesPage() {
           {alertes?.map((a) => {
             const s = TYPE_STYLES[a.type] ?? TYPE_STYLES['info'];
             return (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', padding: '14px 16px', background: a.read ? 'var(--clay)' : s.bg, border: '1px solid var(--border)', borderLeft: `3px solid ${a.read ? 'rgba(200,168,118,0.2)' : s.border}`, opacity: a.read ? 0.6 : 1 }}>
+              <div key={a.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap', padding: '14px 16px', background: a.read ? 'var(--clay)' : s.bg, border: '1px solid var(--border)', borderLeft: `3px solid ${a.read ? 'rgba(200,168,118,0.2)' : s.border}`, opacity: a.read ? 0.6 : 1 }}>
                 <span style={{ fontSize: '18px', flexShrink: 0, marginTop: '2px' }}>{TYPE_ICONS[a.type] ?? 'ℹ️'}</span>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>

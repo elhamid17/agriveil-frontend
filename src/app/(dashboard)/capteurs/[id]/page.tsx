@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useCapteurs } from '@/hooks/use-capteurs';
 import { useCapteursRealtime } from '@/hooks/use-capteurs-realtime';
 import { useAnalyticsHistory } from '@/hooks/use-analytics';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import {
   AreaChart, Area, XAxis, YAxis,
   Tooltip, ResponsiveContainer,
 } from 'recharts';
 
+const isMobile = useIsMobile();
 const tooltipStyle = {
   contentStyle: {
     background: 'var(--clay)',
@@ -77,7 +79,7 @@ export default function CapteurDetailPage({
       </div>
 
       {/* Données temps réel */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '16px' }}>
         {[
           { icon: '🌡️', label: 'Température',   val: realtime ? `${realtime.temperature}°C`    : '--',  color: 'var(--wheat)' },
           { icon: '💧', label: 'Humidité air',   val: realtime ? `${realtime.humidity_air}%`    : '--',  color: 'var(--sky)' },
@@ -153,7 +155,7 @@ export default function CapteurDetailPage({
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>ℹ️ Informations</div>
         </div>
-        <div style={{ padding: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+        <div style={{ padding: '20px', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px' }}>
           {[
             { label: 'ID',           val: capteur.id },
             { label: 'Parcelle ID',  val: capteur.parcelle_id },

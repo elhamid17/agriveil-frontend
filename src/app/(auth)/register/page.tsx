@@ -74,7 +74,7 @@ export default function RegisterPage() {
           </div>
 
           {/* Prénom + Nom */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: window?.innerWidth < 480 ? '1fr' : '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Prénom</label>
               <input name="first_name" value={form.first_name} onChange={handleChange} placeholder="Jean" required style={inputStyle} />

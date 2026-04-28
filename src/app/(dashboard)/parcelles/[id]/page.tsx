@@ -2,6 +2,7 @@
 'use client';
 
 import { use } from 'react';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useRouter } from 'next/navigation';
 import { useParcelle } from '@/hooks/use-parcelles';
 import { useCapteursByParcelle } from '@/hooks/use-capteurs';
@@ -12,6 +13,7 @@ import {
   Tooltip, ResponsiveContainer,
 } from 'recharts';
 
+const isMobile = useIsMobile();
 const tooltipStyle = {
   contentStyle: {
     background: 'var(--clay)',

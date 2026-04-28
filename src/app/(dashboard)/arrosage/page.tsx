@@ -2,7 +2,10 @@
 'use client';
 
 import { useRules, useToggleRule } from '@/hooks/use-rules';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 
+
+const isMobile = useIsMobile();
 const SCHEDULE = [
   { time: '06:00', zone: 'Zone A — Blé Nord',    dur: '30 MIN · 840L',  tag: 'next',   tagLabel: 'PROCHAIN' },
   { time: '12:00', zone: 'Zone D — Maïs Est',    dur: '15 MIN · 420L',  tag: 'auto',   tagLabel: 'AUTO' },
@@ -42,7 +45,7 @@ export default function ArrosagePage() {
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '3fr 1fr', gap: '20px' }}>
         <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
             <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>⚙️ Règles configurées</div>

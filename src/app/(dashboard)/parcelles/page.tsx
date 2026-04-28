@@ -1,9 +1,11 @@
 'use client';
 
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useRouter } from 'next/navigation';
 import { useParcelles } from '@/hooks/use-parcelles';
 import dynamic from 'next/dynamic';
 
+const isMobile = useIsMobile();
 const ParcelleMap = dynamic(() => import('@/components/map/ParcelleMap'), {
   ssr: false,
   loading: () => (
@@ -50,7 +52,7 @@ export default function ParcellesPage() {
         </div>
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column' }}>
           {parcelles?.map((p, i) => (
-            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '16px 0', borderBottom: i < (parcelles.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
+            <div key={p.id} style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: '12px', padding: '16px 0', borderBottom: i < (parcelles.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
               <div style={{ width: '4px', height: '48px', background: p.statut === 'active' ? 'var(--leaf2)' : 'rgba(200,168,118,0.2)', borderRadius: '2px', flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontFamily: 'Fraunces, serif', fontSize: '16px', fontWeight: 700, color: 'var(--cream)', marginBottom: '4px' }}>{p.name}</div>

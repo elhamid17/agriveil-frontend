@@ -2,10 +2,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useRouter } from 'next/navigation';
 import { useClaimCapteur } from '@/hooks/use-capteurs';
 import { useParcelles } from '@/hooks/use-parcelles';
 
+const isMobile = useIsMobile();
 export default function ClaimCapteurPage() {
   const router = useRouter();
   const { mutate: claim, isPending, isSuccess, isError } = useClaimCapteur();
@@ -62,7 +64,7 @@ export default function ClaimCapteurPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '20px' }}>
 
         {/* Formulaire */}
         <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>

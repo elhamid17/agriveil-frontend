@@ -1,9 +1,11 @@
 // src/app/(dashboard)/capteurs/page.tsx
 'use client';
 
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useCapteurs } from '@/hooks/use-capteurs';
 import { useCapteursRealtime } from '@/hooks/use-capteurs-realtime';
 
+const isMobile = useIsMobile();
 export default function CapteursPage() {
   const { data: capteurs, isLoading, isError } = useCapteurs();
   const { donnees, isConnected } = useCapteursRealtime('all');
@@ -47,7 +49,7 @@ export default function CapteursPage() {
           {capteurs?.map((c, i) => {
             const realtime = donnees[c.id];
             return (
-              <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '16px 0', borderBottom: i < (capteurs.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
+              <div key={c.id} style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: '12px', padding: '16px 0', borderBottom: i < (capteurs.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
                 <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0, background: 'rgba(200,168,118,0.08)', border: '1px solid var(--border)' }}>
                   📡
                 </div>

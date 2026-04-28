@@ -1,6 +1,7 @@
 // src/app/(dashboard)/page.tsx
 'use client';
 
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useAuthStore } from '@/store/auth-store';
 import { useAnalyticsStats } from '@/hooks/use-analytics';
 import { useCapteurs } from '@/hooks/use-capteurs';
@@ -40,6 +41,7 @@ const tooltipStyle = {
 export default function DashboardPage() {
   const { user } = useAuthStore();
   const prenom = user?.email?.split('@')[0] ?? 'Agriculteur';
+  const isMobile = useIsMobile();
 
   const { data: stats,    isLoading: loadingStats    } = useAnalyticsStats();
   const { data: capteurs, isLoading: loadingCapteurs } = useCapteurs();
@@ -74,7 +76,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI ROW */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '16px' }}>
         <KpiCard
           color="green" icon="🌡️"
           val={loadingStats ? '...' : `${stats?.temperature_avg?.toFixed(1) ?? '--'}°`}
@@ -103,7 +105,7 @@ export default function DashboardPage() {
       </div>
 
       {/* CONTENT GRID */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 300px', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 300px', gap: '20px' }}>
 
         {/* Carte parcelles */}
         <Panel title="🗺️ Carte des parcelles" action="PLEIN ÉCRAN →">
@@ -167,7 +169,7 @@ export default function DashboardPage() {
 
       {/* ZONES D'ARROSAGE */}
       <Panel title="💧 Zones d'arrosage" action="CONFIGURER →">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px' }}>
           {ZONES.map((z) => (
             <div key={z.name} style={{ background: z.active ? 'rgba(58,122,191,0.12)' : 'var(--clay)', border: `1px solid ${z.active ? 'var(--water2)' : 'var(--border)'}`, padding: '16px', cursor: 'pointer', position: 'relative', transition: 'all .2s' }}>
               {z.active && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, var(--water), var(--sky))' }} />}
@@ -184,7 +186,7 @@ export default function DashboardPage() {
       </Panel>
 
       {/* BOTTOM GRID */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr', gap: '20px' }}>
 
         {/* Alertes actives */}
         <Panel title="🔔 Alertes actives" action="TOUTES →">

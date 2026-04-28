@@ -2,11 +2,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useRouter } from 'next/navigation';
 import { useProvisionDevice } from '@/hooks/use-capteurs';
 import { useParcelles } from '@/hooks/use-parcelles';
 import { useAuthStore } from '@/store/auth-store';
 
+const isMobile = useIsMobile();
 export default function ProvisionPage() {
   const router  = useRouter();
   const { user } = useAuthStore();
@@ -89,7 +91,7 @@ export default function ProvisionPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '20px' }}>
 
         {/* Formulaire */}
         <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
