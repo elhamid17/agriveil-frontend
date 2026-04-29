@@ -1,4 +1,3 @@
-// src/app/(dashboard)/page.tsx
 'use client';
 
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -6,6 +5,7 @@ import { useAuthStore } from '@/store/auth-store';
 import { useAnalyticsStats } from '@/hooks/use-analytics';
 import { useCapteurs } from '@/hooks/use-capteurs';
 import { useActiveAlertes } from '@/hooks/use-alertes';
+import { useHasMounted } from '@/hooks/use-has-mounted';
 import {
   AreaChart, Area, XAxis, YAxis,
   Tooltip, ResponsiveContainer,
@@ -42,6 +42,7 @@ export default function DashboardPage() {
   const { user } = useAuthStore();
   const prenom = user?.email?.split('@')[0] ?? 'Agriculteur';
   const isMobile = useIsMobile();
+  const mounted = useHasMounted();
 
   const { data: stats,    isLoading: loadingStats    } = useAnalyticsStats();
   const { data: capteurs, isLoading: loadingCapteurs } = useCapteurs();
@@ -50,13 +51,13 @@ export default function DashboardPage() {
   const now     = new Date();
   const dateStr = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  const connectes  = capteurs?.filter(c => c.statut === 'online').length ?? 0;
+  const connectes  = capteurs?.filter(c => c.status === 'ACTIVE').length ?? 0;
   const nbAlertes  = alertes?.length ?? 0;
 
   return (
     <>
       {/* PAGE HEADER */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
         <div>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>
             Bonjour, <em style={{ fontStyle: 'italic', fontWeight: 300, color: 'var(--sand)' }}>{prenom}</em> 👋
@@ -76,64 +77,69 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI ROW */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '16px', marginBottom: '24px' }}>
         <KpiCard
-          color="green" icon="🌡️"
-          val={loadingStats ? '...' : `${stats?.temperature_avg?.toFixed(1) ?? '--'}°`}
-          label="Température moy."
-          delta="Aujourd'hui" deltaUp
+          color="green" icon="📡"
+          val={loadingStats ? '...' : `${stats?.total_devices ?? 0}`}
+          label="Capteurs (total)"
+          delta="Tenant" deltaUp
         />
         <KpiCard
-          color="blue" icon="💧"
-          val={loadingStats ? '...' : `${stats?.humidity_soil_avg?.toFixed(0) ?? '--'}%`}
-          label="Humidité sol moy."
-          delta="Aujourd'hui" deltaUp
+          color="blue" icon="📥"
+          val={loadingStats ? '...' : `${stats?.total_readings ?? 0}`}
+          label="Relevés (total)"
+          delta="Tenant" deltaUp
         />
         <KpiCard
-          color="amber" icon="⚡"
-          val={loadingStats ? '...' : `${stats?.water_used_today ?? '--'}L`}
-          label="Eau utilisée aujourd'hui"
-          delta="Aujourd'hui" deltaUp
+          color="amber" icon="🕒"
+          val={loadingStats ? '...' : (stats?.first_reading ? new Date(stats.first_reading).toLocaleDateString('fr-FR') : '--')}
+          label="Première donnée"
+          delta={stats?.first_reading ? new Date(stats.first_reading).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '--'}
+          deltaUp
         />
         <KpiCard
           color="red" icon="🔔"
           val={loadingAlertes ? '...' : `${nbAlertes}`}
           label="Alertes actives"
-          delta={nbAlertes > 0 ? `${nbAlertes} en cours` : 'Aucune alerte'}
+          delta={stats?.last_reading ? `Dernière donnée: ${new Date(stats.last_reading).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : (nbAlertes > 0 ? `${nbAlertes} en cours` : 'Aucune alerte')}
           deltaUp={nbAlertes === 0}
         />
       </div>
 
       {/* CONTENT GRID */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 300px', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 300px', gap: '20px', marginBottom: '24px' }}>
 
-        {/* Carte parcelles */}
         <Panel title="🗺️ Carte des parcelles" action="PLEIN ÉCRAN →">
           <MapMini />
         </Panel>
 
-        {/* Évolution 24h */}
         <Panel title="📈 Évolution 24h" action="PLAGE →">
           <div style={{ width: '100%', height: 200 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={CHART_DATA} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-                <defs>
-                  <linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="#6aad7a" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#6aad7a" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="#5b9fd4" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#5b9fd4" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="h" tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} />
-                <YAxis tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} />
-                <Tooltip {...tooltipStyle} />
-                <Area type="monotone" dataKey="temp" name="Température (°C)" stroke="#6aad7a" strokeWidth={2} fill="url(#gLeaf)" />
-                <Area type="monotone" dataKey="hum"  name="Humidité air (%)" stroke="#5b9fd4" strokeWidth={2} fill="url(#gWater)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            {mounted ? (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <AreaChart data={CHART_DATA} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+                  <defs>
+                    <linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%"  stopColor="#6aad7a" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6aad7a" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%"  stopColor="#5b9fd4" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#5b9fd4" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="h" tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} />
+                  <YAxis tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} />
+                  <Tooltip {...tooltipStyle} />
+                  <Area type="monotone" dataKey="temp" name="Température (°C)" stroke="#6aad7a" strokeWidth={2} fill="url(#gLeaf)" />
+                  <Area type="monotone" dataKey="hum"  name="Humidité air (%)" stroke="#5b9fd4" strokeWidth={2} fill="url(#gWater)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(200,168,118,0.4)', fontSize: '11px' }}>
+                Chargement du graphique...
+              </div>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '16px', marginTop: '12px' }}>
             <LegendItem color="#6aad7a" label="Température (°C)" />
@@ -141,25 +147,47 @@ export default function DashboardPage() {
           </div>
         </Panel>
 
-        {/* Capteurs live */}
         <Panel title="📡 Capteurs live" action="TOUS →">
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {loadingCapteurs ? (
               <div style={{ color: 'rgba(200,168,118,0.4)', fontSize: '11px', padding: '20px 0' }}>Chargement...</div>
-            ) : capteurs?.slice(0, 5).map((c) => (
-              <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-                <div style={{ width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', background: 'rgba(200,168,118,0.08)', border: '1px solid var(--border)', flexShrink: 0 }}>
-                  📡
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '12px', color: 'var(--cream)', marginBottom: '2px' }}>{c.name}</div>
-                  <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)' }}>Zone {c.zone_id}</div>
-                  <div style={{ height: '3px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', marginTop: '4px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${c.battery_level}%`, background: c.battery_level > 50 ? 'var(--leaf2)' : c.battery_level > 20 ? 'var(--sun)' : 'var(--alert)', borderRadius: '2px' }} />
+            ) : capteurs?.slice(0, 5).map((c) => {
+              const battery = c.last_reading?.battery_level ?? 0;
+              return (
+                <div key={c._id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', background: 'rgba(200,168,118,0.08)', border: '1px solid var(--border)', flexShrink: 0 }}>
+                    📡
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '12px', color: 'var(--cream)', marginBottom: '2px' }}>{c.device_id}</div>
+                    <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)' }}>Zone {c.zone_id ?? 'N/A'}</div>
+                    <div style={{ height: '3px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', marginTop: '4px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${battery}%`, background: battery > 50 ? 'var(--leaf2)' : battery > 20 ? 'var(--sun)' : 'var(--alert)', borderRadius: '2px' }} />
+                    </div>
+                  </div>
+                  <div style={{ fontFamily: 'Fraunces, serif', fontSize: '16px', fontWeight: 700, color: c.status === 'ACTIVE' ? 'var(--leaf3)' : 'var(--alert)' }}>
+                    {battery}<span style={{ fontSize: '10px', color: 'rgba(200,168,118,0.4)', marginLeft: '2px' }}>%</span>
                   </div>
                 </div>
-                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '16px', fontWeight: 700, color: c.statut === 'online' ? 'var(--leaf3)' : 'var(--alert)' }}>
-                  {c.battery_level}<span style={{ fontSize: '10px', color: 'rgba(200,168,118,0.4)', marginLeft: '2px' }}>%</span>
+              );
+            })}
+          </div>
+        </Panel>
+      </div>
+
+      {/* ZONES D'ARROSAGE */}
+      <div style={{ marginBottom: '24px' }}>
+        <Panel title="💧 Zones d'arrosage" action="CONFIGURER →">
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px' }}>
+            {ZONES.map((z) => (
+              <div key={z.name} style={{ background: z.active ? 'rgba(58,122,191,0.12)' : 'var(--clay)', border: `1px solid ${z.active ? 'var(--water2)' : 'var(--border)'}`, padding: '16px', cursor: 'pointer', position: 'relative', transition: 'all .2s' }}>
+                {z.active && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, var(--water), var(--sky))' }} />}
+                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '14px', fontWeight: 700, color: 'var(--cream)', marginBottom: '4px' }}>{z.name}</div>
+                <div style={{ fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '12px', color: z.statusCls === 'on' ? 'var(--water2)' : z.statusCls === 'sch' ? 'var(--wheat)' : 'rgba(200,168,118,0.4)' }}>● {z.statut}</div>
+                <div style={{ fontFamily: 'Fraunces, serif', fontSize: '24px', fontWeight: 900, color: 'var(--leaf3)', lineHeight: 1 }}>{z.hum}<span style={{ fontSize: '12px' }}>%</span></div>
+                <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px', marginBottom: '10px' }}>HUMIDITÉ SOL</div>
+                <div style={{ height: '3px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${z.hum}%`, background: 'linear-gradient(90deg, var(--leaf), var(--water2))', borderRadius: '2px' }} />
                 </div>
               </div>
             ))}
@@ -167,28 +195,8 @@ export default function DashboardPage() {
         </Panel>
       </div>
 
-      {/* ZONES D'ARROSAGE */}
-      <Panel title="💧 Zones d'arrosage" action="CONFIGURER →">
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px' }}>
-          {ZONES.map((z) => (
-            <div key={z.name} style={{ background: z.active ? 'rgba(58,122,191,0.12)' : 'var(--clay)', border: `1px solid ${z.active ? 'var(--water2)' : 'var(--border)'}`, padding: '16px', cursor: 'pointer', position: 'relative', transition: 'all .2s' }}>
-              {z.active && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, var(--water), var(--sky))' }} />}
-              <div style={{ fontFamily: 'Fraunces, serif', fontSize: '14px', fontWeight: 700, color: 'var(--cream)', marginBottom: '4px' }}>{z.name}</div>
-              <div style={{ fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '12px', color: z.statusCls === 'on' ? 'var(--water2)' : z.statusCls === 'sch' ? 'var(--wheat)' : 'rgba(200,168,118,0.4)' }}>● {z.statut}</div>
-              <div style={{ fontFamily: 'Fraunces, serif', fontSize: '24px', fontWeight: 900, color: 'var(--leaf3)', lineHeight: 1 }}>{z.hum}<span style={{ fontSize: '12px' }}>%</span></div>
-              <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px', marginBottom: '10px' }}>HUMIDITÉ SOL</div>
-              <div style={{ height: '3px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${z.hum}%`, background: 'linear-gradient(90deg, var(--leaf), var(--water2))', borderRadius: '2px' }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
       {/* BOTTOM GRID */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr', gap: '20px' }}>
-
-        {/* Alertes actives */}
         <Panel title="🔔 Alertes actives" action="TOUTES →">
           {loadingAlertes ? (
             <div style={{ color: 'rgba(200,168,118,0.4)', fontSize: '11px' }}>Chargement...</div>
@@ -196,38 +204,57 @@ export default function DashboardPage() {
             <div style={{ color: 'var(--leaf3)', fontSize: '11px', padding: '12px 0' }}>✅ Aucune alerte active</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {alertes?.slice(0, 3).map((a) => (
-                <div key={a.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 12px', background: 'var(--clay)', border: '1px solid var(--border)', borderLeft: `3px solid ${a.type === 'critical' ? 'var(--alert)' : a.type === 'warning' ? 'var(--sun)' : 'var(--leaf2)'}`, fontSize: '11px' }}>
-                  <span style={{ fontSize: '14px', flexShrink: 0 }}>{a.type === 'critical' ? '🚨' : a.type === 'warning' ? '⚠️' : '✅'}</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ color: 'var(--cream)', marginBottom: '2px' }}>{a.title}</div>
-                    <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.45)', letterSpacing: '1px' }}>{new Date(a.created_at).toLocaleString('fr-FR')}</div>
+              {alertes?.slice(0, 3).map((a) => {
+                // Logique de mapping pour éviter l'erreur de type
+                const isCritical = ['TEMPERATURE_HIGH', 'BATTERY_LOW', 'DEVICE_INACTIVE'].includes(a.type);
+                const isWarning  = ['TEMPERATURE_LOW', 'HUMIDITY_SOIL_LOW', 'HUMIDITY_AIR_LOW'].includes(a.type);
+                
+                const borderColor = isCritical ? 'var(--alert)' : isWarning ? 'var(--sun)' : 'var(--leaf2)';
+                const icon = isCritical ? '🚨' : isWarning ? '⚠️' : '✅';
+
+                return (
+                  <div key={a._id} style={{ 
+                    display: 'flex', 
+                    alignItems: 'flex-start', 
+                    gap: '10px', 
+                    padding: '10px 12px', 
+                    background: 'var(--clay)', 
+                    border: '1px solid var(--border)', 
+                    borderLeft: `3px solid ${borderColor}`, 
+                    fontSize: '11px' 
+                  }}>
+                    <span style={{ fontSize: '14px', flexShrink: 0 }}>{icon}</span>
+                    <div style={{ flex: 1 }}>
+                       <div style={{ color: 'var(--cream)', marginBottom: '2px' }}>{a.message ?? a.type}</div>
+                      <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.45)', letterSpacing: '1px' }}>
+                        {new Date(a.createdAt).toLocaleString('fr-FR')}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Panel>
 
-        {/* Mode kiosque preview */}
         <Panel title="🖥️ Mode Kiosque" action="OUVRIR →">
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center', padding: '12px 0' }}>
             <div style={{ fontSize: '9px', letterSpacing: '3px', textTransform: 'uppercase', color: 'rgba(200,168,118,0.4)' }}>Parcelle A — Zone 1</div>
             <div style={{ fontFamily: 'Fraunces, serif', fontSize: '72px', fontWeight: 900, lineHeight: 1, color: 'var(--wheat)', filter: 'drop-shadow(0 0 20px rgba(232,201,122,0.3))' }}>
-              {loadingStats ? '--' : `${stats?.temperature_avg?.toFixed(0) ?? '--'}°`}
+              {loadingStats ? '--' : `${stats?.total_devices ?? 0}`}
             </div>
             <div style={{ display: 'flex', gap: '24px' }}>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontFamily: 'Fraunces, serif', fontSize: '22px', fontWeight: 700, color: 'var(--sky)' }}>
-                  {loadingStats ? '--' : `${stats?.humidity_air_avg?.toFixed(0) ?? '--'}%`}
+                  {loadingStats ? '--' : `${stats?.total_readings ?? 0}`}
                 </div>
-                <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px' }}>HUMIDITÉ</div>
+                <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px' }}>RELEVÉS</div>
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontFamily: 'Fraunces, serif', fontSize: '22px', fontWeight: 700, color: 'var(--leaf3)' }}>
-                  {loadingStats ? '--' : `${stats?.humidity_soil_avg?.toFixed(0) ?? '--'}%`}
+                  {loadingStats ? '--' : (stats?.last_reading ? new Date(stats.last_reading).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '--')}
                 </div>
-                <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px' }}>SOL</div>
+                <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px' }}>DERNIÈRE</div>
               </div>
             </div>
           </div>
@@ -237,8 +264,20 @@ export default function DashboardPage() {
   );
 }
 
-function KpiCard({ color, icon, val, label, delta, deltaUp }: any) {
-  const colors: any = {
+// Composants utilitaires locaux
+type KpiColor = 'green' | 'blue' | 'amber' | 'red';
+
+type KpiCardProps = {
+  color: KpiColor;
+  icon: string;
+  val: string;
+  label: string;
+  delta: string;
+  deltaUp: boolean;
+};
+
+function KpiCard({ color, icon, val, label, delta, deltaUp }: KpiCardProps) {
+  const colors: Record<KpiColor, { top: string; val: string }> = {
     green: { top: 'linear-gradient(90deg, var(--leaf), var(--leaf3))',   val: 'var(--leaf3)' },
     blue:  { top: 'linear-gradient(90deg, var(--water), var(--sky))',    val: 'var(--sky)' },
     amber: { top: 'linear-gradient(90deg, var(--sun), var(--wheat))',    val: 'var(--wheat)' },
@@ -256,7 +295,7 @@ function KpiCard({ color, icon, val, label, delta, deltaUp }: any) {
   );
 }
 
-function Panel({ title, action, children }: any) {
+function Panel({ title, action, children }: { title: string; action?: string; children: React.ReactNode }) {
   return (
     <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
@@ -279,10 +318,6 @@ function MapMini() {
         <text x="140" y="78"  fill="rgba(245,234,216,0.7)" fontSize="8" letterSpacing="1" textAnchor="middle" fontFamily="DM Mono">BLÉ NORD</text>
         <text x="265" y="82"  fill="rgba(245,234,216,0.7)" fontSize="8" letterSpacing="1" textAnchor="middle" fontFamily="DM Mono">MAÏS EST</text>
         <text x="185" y="168" fill="rgba(245,234,216,0.7)" fontSize="8" letterSpacing="1" textAnchor="middle" fontFamily="DM Mono">LÉGUMES SUD</text>
-        <circle cx="115" cy="58"  r="4" fill="var(--sun)"    style={{ filter: 'drop-shadow(0 0 4px var(--sun))' }} />
-        <circle cx="155" cy="100" r="4" fill="var(--water2)" style={{ filter: 'drop-shadow(0 0 4px var(--water2))' }} />
-        <circle cx="235" cy="65"  r="4" fill="var(--leaf2)"  style={{ filter: 'drop-shadow(0 0 4px var(--leaf2))' }} />
-        <circle cx="195" cy="155" r="4" fill="var(--sun)"    style={{ filter: 'drop-shadow(0 0 4px var(--sun))' }} />
       </svg>
     </div>
   );

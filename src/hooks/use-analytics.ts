@@ -1,41 +1,71 @@
-// src/hooks/use-analytics.ts
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export interface AnalyticsPoint {
-  recorded_at:   string;
-  temperature:   number;
-  humidity_air:  number;
-  humidity_soil: number;
+  time:          string;
+  temperature?:  number;
+  humidity_air?: number;
+  humidity_soil?: number;
+  battery_level?: number;
 }
 
-export interface AnalyticsStats {
-  temperature_avg:  number;
-  humidity_air_avg: number;
-  humidity_soil_avg: number;
-  water_used_today: number;
+export interface HourlyPoint {
+  bucket:          string;
+  avg_temperature?: number;
+  avg_humidity_air?: number;
+  avg_humidity_soil?: number;
 }
 
-export function useAnalyticsStats() {
+export interface TenantStats {
+  total_devices:  number;
+  total_readings: number;
+  first_reading:  string;
+  last_reading:   string;
+}
+
+export function useTenantStats() {
   return useQuery({
     queryKey: ['analytics', 'stats'],
-    queryFn:  () => apiClient<AnalyticsStats>('/analytics/stats'),
-    refetchInterval: 30000,
+    queryFn:  () => apiClient<TenantStats>('/analytics/stats'),
+    refetchInterval: 60000,
   });
 }
 
 export function useAnalyticsHistory(deviceId: string, hours = 24) {
   return useQuery({
     queryKey: ['analytics', deviceId, 'history', hours],
-    queryFn:  () => apiClient<AnalyticsPoint[]>(`/analytics/${deviceId}/history?hours=${hours}`),
-    enabled:  !!deviceId,
+    queryFn:  () =>
+      apiClient<AnalyticsPoint[]>(
+        `/analytics/${deviceId}/history?hours=${hours}`,
+      ),
+    enabled: !!deviceId,
   });
 }
 
 export function useAnalyticsHourly(deviceId: string, hours = 24) {
   return useQuery({
     queryKey: ['analytics', deviceId, 'hourly', hours],
-    queryFn:  () => apiClient<AnalyticsPoint[]>(`/analytics/${deviceId}/hourly?hours=${hours}`),
-    enabled:  !!deviceId,
+    queryFn:  () =>
+      apiClient<HourlyPoint[]>(
+        `/analytics/${deviceId}/hourly?hours=${hours}`,
+      ),
+    enabled: !!deviceId,
   });
 }
+
+export function useAnalyticsAverages(deviceId: string, hours = 24) {
+  return useQuery({
+    queryKey: ['analytics', deviceId, 'averages', hours],
+    queryFn:  () =>
+      apiClient<{
+        avg_temperature?:   number;
+        avg_humidity_air?:  number;
+        avg_humidity_soil?: number;
+        min_battery?:       number;
+        total_readings:     number;
+      }>(`/analytics/${deviceId}/averages?hours=${hours}`),
+    enabled: !!deviceId,
+  });
+}
+export const useAnalyticsStats = useTenantStats;
+

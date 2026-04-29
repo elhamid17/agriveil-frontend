@@ -4,8 +4,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 
 export default function RegisterPage() {
+  const isMobile = useIsMobile();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError]         = useState('');
@@ -67,14 +69,14 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
-          {/* Nom de l'exploitation */}
+          {/* Nom de l&apos;exploitation */}
           <div>
-            <label style={labelStyle}>Nom de l'exploitation</label>
+            <label style={labelStyle}>Nom de l&apos;exploitation</label>
             <input name="tenant_name" value={form.tenant_name} onChange={handleChange} placeholder="Ferme Dubois" required style={inputStyle} />
           </div>
 
           {/* Prénom + Nom */}
-          <div style={{ display: 'grid', gridTemplateColumns: window?.innerWidth < 480 ? '1fr' : '1fr 1fr', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Prénom</label>
               <input name="first_name" value={form.first_name} onChange={handleChange} placeholder="Jean" required style={inputStyle} />

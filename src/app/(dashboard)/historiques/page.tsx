@@ -1,16 +1,15 @@
-// src/app/(dashboard)/historiques/page.tsx
 'use client';
 
 import { useState } from 'react';
 import { useCapteurs } from '@/hooks/use-capteurs';
 import { useAnalyticsHistory, useAnalyticsHourly } from '@/hooks/use-analytics';
 import { useIsMobile } from '@/hooks/use-is-mobile';
+import { useHasMounted } from '@/hooks/use-has-mounted';
 import {
   AreaChart, Area, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts';
 
-const isMobile = useIsMobile();
 const PERIODES = [
   { label: "Aujourd'hui", hours: 24  },
   { label: '7 derniers jours', hours: 168 },
@@ -32,28 +31,39 @@ function formatTime(val: string) {
 }
 
 export default function HistoriquesPage() {
+  const isMobile = useIsMobile();
+  const mounted = useHasMounted();
   const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [selectedHours,    setSelectedHours]    = useState(24);
 
   const { data: capteurs, isLoading: loadingCapteurs } = useCapteurs();
 
-  // Sélectionner le premier capteur par défaut
-  const deviceId = selectedDeviceId || capteurs?.[0]?.id || '';
+  // Correction : Utilisation de _id au lieu de id
+  const deviceId = selectedDeviceId || capteurs?.[0]?._id || '';
 
   const { data: history,  isLoading: loadingHistory  } = useAnalyticsHistory(deviceId, selectedHours);
   const { data: hourly,   isLoading: loadingHourly   } = useAnalyticsHourly(deviceId, selectedHours);
 
   // Stats calculées depuis les données
-  const tempMoy   = history?.length ? (history.reduce((s, d) => s + d.temperature,   0) / history.length).toFixed(1) : '--';
-  const humAirMoy = history?.length ? (history.reduce((s, d) => s + d.humidity_air,  0) / history.length).toFixed(0) : '--';
-  const humSolMoy = history?.length ? (history.reduce((s, d) => s + d.humidity_soil, 0) / history.length).toFixed(0) : '--';
+  // Stats calculées avec repli sur 0 si la donnée est manquante
+const tempMoy = history?.length 
+  ? (history.reduce((s, d) => s + (d.temperature ?? 0), 0) / history.length).toFixed(1) 
+  : '--';
 
-  const capteurSelectionne = capteurs?.find(c => c.id === deviceId);
+const humAirMoy = history?.length 
+  ? (history.reduce((s, d) => s + (d.humidity_air ?? 0), 0) / history.length).toFixed(0) 
+  : '--';
+
+const humSolMoy = history?.length 
+  ? (history.reduce((s, d) => s + (d.humidity_soil ?? 0), 0) / history.length).toFixed(0) 
+  : '--';
+  // Correction : Utilisation de _id
+  const capteurSelectionne = capteurs?.find(c => c._id === deviceId);
 
   return (
     <>
       {/* En-tête */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
         <div>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>
             Historiques
@@ -74,7 +84,8 @@ export default function HistoriquesPage() {
             {loadingCapteurs ? (
               <option>Chargement...</option>
             ) : capteurs?.map(c => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+              // Correction : key et value avec _id, label avec device_id
+              <option key={c._id} value={c._id}>{c.device_id}</option>
             ))}
           </select>
 
@@ -96,12 +107,13 @@ export default function HistoriquesPage() {
       </div>
 
       {/* KPI rapides */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px', marginBottom: '24px' }}>
         {[
           { label: 'Temp. moy.',     val: loadingHistory ? '...' : `${tempMoy}°`,   color: 'var(--wheat)',  icon: '🌡️' },
           { label: 'Hum. air moy.',  val: loadingHistory ? '...' : `${humAirMoy}%`, color: 'var(--sky)',    icon: '💧' },
           { label: 'Hum. sol moy.',  val: loadingHistory ? '...' : `${humSolMoy}%`, color: 'var(--leaf3)', icon: '🌱' },
-          { label: 'Capteur actif',  val: capteurSelectionne?.statut === 'online' ? '🟢' : '🔴', color: 'var(--water2)', icon: '📡' },
+          // Correction : status === 'ACTIVE'
+          { label: 'Capteur actif',  val: capteurSelectionne?.status === 'ACTIVE' ? '🟢' : '🔴', color: 'var(--water2)', icon: '📡' },
         ].map(k => (
           <div key={k.label} style={{ background: 'var(--earth)', border: '1px solid var(--border)', padding: '16px' }}>
             <span style={{ fontSize: '18px' }}>{k.icon}</span>
@@ -112,10 +124,11 @@ export default function HistoriquesPage() {
       </div>
 
       {/* Graphique Température & Humidité air */}
-      <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
+      <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden', marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>🌡️ Température & Humidité air</div>
-          <span style={{ fontSize: '10px', color: 'var(--sand)', opacity: .6 }}>{capteurSelectionne?.name ?? '...'}</span>
+          {/* Correction : device_id */}
+          <span style={{ fontSize: '10px', color: 'var(--sand)', opacity: .6 }}>{capteurSelectionne?.device_id ?? '...'}</span>
         </div>
         <div style={{ padding: '20px' }}>
           {loadingHourly ? (
@@ -128,25 +141,31 @@ export default function HistoriquesPage() {
             </div>
           ) : (
             <div style={{ width: '100%', height: 260 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={hourly} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-                  <defs>
-                    <linearGradient id="gTemp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%"  stopColor="#e8c97a" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#e8c97a" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="gHum" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%"  stopColor="#5b9fd4" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#5b9fd4" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="recorded_at" tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} tickFormatter={formatTime} />
-                  <YAxis tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} />
-                  <Tooltip {...tooltipStyle} labelFormatter={v => new Date(v).toLocaleString('fr-FR')} />
-                  <Area type="monotone" dataKey="temperature"  name="Température (°C)" stroke="#e8c97a" strokeWidth={2} fill="url(#gTemp)" />
-                  <Area type="monotone" dataKey="humidity_air" name="Humidité air (%)"  stroke="#5b9fd4" strokeWidth={2} fill="url(#gHum)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              {mounted ? (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <AreaChart data={hourly} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+                    <defs>
+                      <linearGradient id="gTemp" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%"  stopColor="#e8c97a" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="#e8c97a" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gHum" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%"  stopColor="#5b9fd4" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#5b9fd4" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="recorded_at" tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} tickFormatter={formatTime} />
+                    <YAxis tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} />
+                    <Tooltip {...tooltipStyle} labelFormatter={v => new Date(v).toLocaleString('fr-FR')} />
+                    <Area type="monotone" dataKey="temperature"  name="Température (°C)" stroke="#e8c97a" strokeWidth={2} fill="url(#gTemp)" />
+                    <Area type="monotone" dataKey="humidity_air" name="Humidité air (%)"  stroke="#5b9fd4" strokeWidth={2} fill="url(#gHum)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(200,168,118,0.4)', fontSize: '11px' }}>
+                  Chargement du graphique...
+                </div>
+              )}
             </div>
           )}
           <div style={{ display: 'flex', gap: '20px', marginTop: '12px' }}>
@@ -160,7 +179,8 @@ export default function HistoriquesPage() {
       <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>🌱 Humidité du sol</div>
-          <span style={{ fontSize: '10px', color: 'var(--sand)', opacity: .6 }}>{capteurSelectionne?.name ?? '...'}</span>
+          {/* Correction : device_id */}
+          <span style={{ fontSize: '10px', color: 'var(--sand)', opacity: .6 }}>{capteurSelectionne?.device_id ?? '...'}</span>
         </div>
         <div style={{ padding: '20px' }}>
           {loadingHistory ? (
@@ -173,14 +193,20 @@ export default function HistoriquesPage() {
             </div>
           ) : (
             <div style={{ width: '100%', height: 200 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={history} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-                  <XAxis dataKey="recorded_at" tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} tickFormatter={formatTime} />
-                  <YAxis tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} domain={[0, 100]} />
-                  <Tooltip {...tooltipStyle} labelFormatter={v => new Date(v).toLocaleString('fr-FR')} />
-                  <Line type="monotone" dataKey="humidity_soil" name="Humidité sol (%)" stroke="#9dd4a8" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              {mounted ? (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <LineChart data={history} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+                    <XAxis dataKey="recorded_at" tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} tickFormatter={formatTime} />
+                    <YAxis tick={{ fontSize: 9, fill: 'rgba(200,168,118,0.4)', fontFamily: 'DM Mono' }} domain={[0, 100]} />
+                    <Tooltip {...tooltipStyle} labelFormatter={v => new Date(v).toLocaleString('fr-FR')} />
+                    <Line type="monotone" dataKey="humidity_soil" name="Humidité sol (%)" stroke="#9dd4a8" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(200,168,118,0.4)', fontSize: '11px' }}>
+                  Chargement du graphique...
+                </div>
+              )}
             </div>
           )}
           <div style={{ display: 'flex', gap: '20px', marginTop: '12px' }}>

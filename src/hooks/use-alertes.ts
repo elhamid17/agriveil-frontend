@@ -1,16 +1,14 @@
-// src/hooks/use-alertes.ts
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export interface Alerte {
-  id:         string;
-  type:       'critical' | 'warning' | 'info' | 'ok';
-  title:      string;
-  message:    string;
-  device_id:  string;
-  created_at: string;
-  read:       boolean;
-  status:     string;
+  _id:       string;
+  type:      'TEMPERATURE_HIGH' | 'TEMPERATURE_LOW' | 'HUMIDITY_SOIL_LOW' | 'HUMIDITY_AIR_LOW' | 'BATTERY_LOW' | 'DEVICE_INACTIVE' | 'IRRIGATION_DONE';
+  severity:  'INFO' | 'WARNING' | 'CRITICAL';
+  status:    'ACTIVE' | 'RESOLVED' | 'IGNORED';
+  message:   string;
+  device_id: string;
+  createdAt: string;
 }
 
 export function useAlertes() {
@@ -26,5 +24,15 @@ export function useActiveAlertes() {
     queryKey: ['alerts', 'active'],
     queryFn:  () => apiClient<Alerte[]>('/alerts?status=ACTIVE'),
     refetchInterval: 30000,
+  });
+}
+
+export function useResolveAlerte() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (alertId: string) =>
+      apiClient(`/alerts/${alertId}/resolve`, { method: 'PATCH' }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['alerts'] }),
   });
 }

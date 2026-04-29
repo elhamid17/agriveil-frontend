@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useClaimCapteur } from '@/hooks/use-capteurs';
 import { useParcelles } from '@/hooks/use-parcelles';
 
-const isMobile = useIsMobile();
 export default function ClaimCapteurPage() {
+  const isMobile = useIsMobile();
   const router = useRouter();
   const { mutate: claim, isPending, isSuccess, isError } = useClaimCapteur();
   const { data: parcelles } = useParcelles();
@@ -59,7 +59,7 @@ export default function ClaimCapteurPage() {
             Associer un capteur
           </div>
           <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)', letterSpacing: '1px' }}>
-            Scannez le QR code du capteur ESP32 pour l'associer à une parcelle
+            Scannez le QR code du capteur ESP32 pour l&apos;associer à une parcelle
           </div>
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function ClaimCapteurPage() {
                   style={inputStyle}
                 />
                 <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.35)', marginTop: '4px', letterSpacing: '1px' }}>
-                  Trouvé sur l'étiquette du capteur ESP32
+                  Trouvé sur l&apos;étiquette du capteur ESP32
                 </div>
               </div>
 
@@ -115,7 +115,7 @@ export default function ClaimCapteurPage() {
                 >
                   <option value="">Sélectionner une parcelle</option>
                   {parcelles?.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
+                    <option key={p._id} value={p._id}>{p.name}</option>
                   ))}
                 </select>
               </div>

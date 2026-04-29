@@ -27,6 +27,14 @@ const NAV_SYSTEM = [
   { href: '/', icon: '📦', label: 'Exports' },
 ];
 
+type NavItemData = {
+  href: string;
+  icon: string;
+  label: string;
+  badge?: string;
+  badgeOk?: boolean;
+};
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -54,8 +62,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/login');
   }
 
-  const initiales = user?.nom
-    ? user.nom.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
+  const initiales = user?.email
+    ? user.email.slice(0, 2).toUpperCase()
     : 'AG';
 
   const sidebarContent = (
@@ -144,7 +152,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           {!isMobile && (
             <select style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', background: 'var(--clay)', border: '1px solid var(--border2)', color: 'var(--sand)', padding: '6px 12px', cursor: 'pointer', outline: 'none' }}>
-              <option>🌾 {user?.nom ?? 'Ferme'}</option>
+              <option>🌾 {user?.email ?? 'Ferme'}</option>
             </select>
           )}
           <div
@@ -203,7 +211,7 @@ function SidebarSection({ label }: { label: string }) {
   );
 }
 
-function NavItem({ item, active }: { item: any; active: boolean }) {
+function NavItem({ item, active }: { item: NavItemData; active: boolean }) {
   return (
     <Link href={item.href} style={{
       display: 'flex', alignItems: 'center', gap: '12px',

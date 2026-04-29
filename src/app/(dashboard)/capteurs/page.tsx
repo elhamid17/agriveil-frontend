@@ -1,31 +1,32 @@
-// src/app/(dashboard)/capteurs/page.tsx
 'use client';
 
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useCapteurs } from '@/hooks/use-capteurs';
 import { useCapteursRealtime } from '@/hooks/use-capteurs-realtime';
+import Link from 'next/link';
 
-const isMobile = useIsMobile();
 export default function CapteursPage() {
+  const isMobile = useIsMobile();
   const { data: capteurs, isLoading, isError } = useCapteurs();
   const { donnees, isConnected } = useCapteursRealtime('all');
 
   if (isLoading) return <PageLoader message="Chargement des capteurs..." />;
   if (isError)   return <PageError message="Impossible de charger les capteurs." />;
 
-  const connectes   = capteurs?.filter(c => c.statut === 'online').length ?? 0;
-  const deconnectes = capteurs?.filter(c => c.statut === 'offline').length ?? 0;
+  // Correction des filtres : status === 'ACTIVE'
+  const connectes   = capteurs?.filter(c => c.status === 'ACTIVE').length ?? 0;
+  const deconnectes = capteurs?.filter(c => c.status !== 'ACTIVE').length ?? 0;
 
   return (
     <>
       {/* En-tête */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px' }}>
         <div>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '32px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '6px' }}>
             Capteurs
           </div>
           <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.5)', letterSpacing: '1px' }}>
-            {connectes} connectés · {deconnectes} déconnectés · {capteurs?.length ?? 0} au total
+            {connectes} actifs · {deconnectes} inactifs · {capteurs?.length ?? 0} au total
           </div>
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -33,9 +34,11 @@ export default function CapteursPage() {
             <span style={{ width: '6px', height: '6px', background: isConnected ? 'var(--leaf2)' : 'rgba(200,168,118,0.3)', borderRadius: '50%', display: 'inline-block' }} />
             {isConnected ? 'Temps réel actif' : 'Temps réel inactif'}
           </div>
-          <button style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '1px', padding: '8px 18px', cursor: 'pointer', border: '1px solid var(--leaf)', background: 'var(--leaf)', color: 'var(--cream)', textTransform: 'uppercase' }}>
-            + Ajouter
-          </button>
+          <Link href="/capteurs/claim">
+            <button style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '1px', padding: '8px 18px', cursor: 'pointer', border: '1px solid var(--leaf)', background: 'var(--leaf)', color: 'var(--cream)', textTransform: 'uppercase' }}>
+              + Enregistrer
+            </button>
+          </Link>
         </div>
       </div>
 
@@ -47,25 +50,33 @@ export default function CapteursPage() {
         </div>
         <div style={{ padding: '0 20px' }}>
           {capteurs?.map((c, i) => {
-            const realtime = donnees[c.id];
+            const realtime = donnees[c.device_id];
+            const battery = c.last_reading?.battery_level ?? 0;
+            
             return (
-              <div key={c.id} style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: '12px', padding: '16px 0', borderBottom: i < (capteurs.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
+              <Link 
+                key={c._id} 
+                href={`/capteurs/${c._id}`}
+                style={{ textDecoration: 'none', display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: '12px', padding: '16px 0', borderBottom: i < (capteurs.length - 1) ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}
+              >
                 <div style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0, background: 'rgba(200,168,118,0.08)', border: '1px solid var(--border)' }}>
                   📡
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '13px', color: 'var(--cream)', marginBottom: '2px' }}>{c.name}</div>
-                  <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)' }}>Zone {c.zone_id} · Dernière synchro : {new Date(c.last_seen).toLocaleTimeString('fr-FR')}</div>
+                  <div style={{ fontSize: '13px', color: 'var(--cream)', marginBottom: '2px', fontWeight: 600 }}>{c.device_id}</div>
+                  <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)' }}>
+                    Zone {c.zone_id ?? 'N/A'} · Dernière synchro : {c.last_seen ? new Date(c.last_seen).toLocaleTimeString('fr-FR') : '---'}
+                  </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
                     <div style={{ height: '3px', width: '80px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${c.battery_level}%`, background: c.battery_level > 50 ? 'var(--leaf2)' : c.battery_level > 20 ? 'var(--sun)' : 'var(--alert)', borderRadius: '2px' }} />
+                      <div style={{ height: '100%', width: `${battery}%`, background: battery > 50 ? 'var(--leaf2)' : battery > 20 ? 'var(--sun)' : 'var(--alert)', borderRadius: '2px' }} />
                     </div>
-                    <span style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)' }}>{c.battery_level}%</span>
+                    <span style={{ fontSize: '9px', color: 'rgba(200,168,118,0.4)' }}>{battery}%</span>
                   </div>
                 </div>
 
                 {/* Valeur temps réel */}
-                <div style={{ textAlign: 'right', minWidth: '100px' }}>
+                <div style={{ textAlign: isMobile ? 'left' : 'right', minWidth: '120px' }}>
                   {realtime ? (
                     <div>
                       <div style={{ fontFamily: 'Fraunces, serif', fontSize: '18px', fontWeight: 700, color: 'var(--wheat)', lineHeight: 1 }}>
@@ -76,16 +87,26 @@ export default function CapteursPage() {
                       </div>
                     </div>
                   ) : (
-                    <span style={{ fontSize: '10px', color: 'rgba(200,168,118,0.3)' }}>En attente...</span>
+                    <span style={{ fontSize: '10px', color: 'rgba(200,168,118,0.3)', fontFamily: 'DM Mono' }}>{isConnected ? 'Sync en cours...' : 'Hors ligne'}</span>
                   )}
                 </div>
 
-                <div style={{ fontSize: '9px', letterSpacing: '2px', textTransform: 'uppercase', padding: '4px 10px', background: c.statut === 'online' ? 'rgba(74,124,89,0.2)' : 'rgba(192,57,43,0.15)', color: c.statut === 'online' ? 'var(--leaf3)' : 'var(--alert)', border: `1px solid ${c.statut === 'online' ? 'rgba(74,124,89,0.4)' : 'rgba(192,57,43,0.3)'}`, minWidth: '90px', textAlign: 'center' }}>
-                  ● {c.statut === 'online' ? 'CONNECTÉ' : 'HORS LIGNE'}
+                <div style={{ 
+                  fontSize: '9px', 
+                  letterSpacing: '2px', 
+                  textTransform: 'uppercase', 
+                  padding: '4px 10px', 
+                  background: c.status === 'ACTIVE' ? 'rgba(74,124,89,0.2)' : 'rgba(192,57,43,0.15)', 
+                  color: c.status === 'ACTIVE' ? 'var(--leaf3)' : 'var(--alert)', 
+                  border: `1px solid ${c.status === 'ACTIVE' ? 'rgba(74,124,89,0.4)' : 'rgba(192,57,43,0.3)'}`, 
+                  minWidth: '95px', 
+                  textAlign: 'center' 
+                }}>
+                  ● {c.status === 'ACTIVE' ? 'CONNECTÉ' : 'INACTIF'}
                 </div>
 
                 <span style={{ fontSize: '12px', color: 'var(--sand)', opacity: .6 }}>Voir →</span>
-              </div>
+              </Link>
             );
           })}
         </div>
@@ -96,8 +117,10 @@ export default function CapteursPage() {
 
 function PageLoader({ message }: { message: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'rgba(200,168,118,0.4)', fontSize: '11px', letterSpacing: '2px' }}>
-      {message}
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'rgba(200,168,118,0.4)', fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase' }}>
+      <div style={{ border: '1px solid var(--border)', padding: '20px', background: 'var(--earth)' }}>
+        {message}
+      </div>
     </div>
   );
 }

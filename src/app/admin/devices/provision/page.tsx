@@ -1,4 +1,3 @@
-// src/app/admin/devices/provision/page.tsx
 'use client';
 
 import { useState } from 'react';
@@ -8,19 +7,23 @@ import { useProvisionDevice } from '@/hooks/use-capteurs';
 import { useParcelles } from '@/hooks/use-parcelles';
 import { useAuthStore } from '@/store/auth-store';
 
-const isMobile = useIsMobile();
 export default function ProvisionPage() {
+  const isMobile = useIsMobile();
   const router  = useRouter();
   const { user } = useAuthStore();
   const { mutate: provision, isPending, isError } = useProvisionDevice();
   const { data: parcelles } = useParcelles();
 
-  const [form, setForm] = useState({
-    name:        '',
-    parcelle_id: '',
-    zone_id:     '',
-  });
-
+  // Mise à jour du state pour inclure les propriétés techniques obligatoires
+   const [form, setForm] = useState({
+  name:              '',
+  parcelle_id:       '',
+  zone_id:           '',
+  hardware_type:     'ESP32' as const,
+  sensor_type:       'MULTI' as const, // Utilise "MULTI" et "as const"
+  capabilities:      ['WIFI', 'BLE'],
+  firmware_version:  '1.0.0',
+});
   const [result, setResult] = useState<{
     qr_token: string;
     device_id: string;
@@ -49,10 +52,19 @@ export default function ProvisionPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // L'appel Mutation utilise maintenant l'objet form complet respectant ProvisionDevicePayload
     provision(form, {
       onSuccess: (data) => {
         setResult(data);
-        setForm({ name: '', parcelle_id: '', zone_id: '' });
+        setForm({ 
+          name: '', 
+          parcelle_id: '', 
+          zone_id: '',
+          hardware_type: 'ESP32' as const,
+          sensor_type: 'MULTI' as const, // Utilise "MULTI" et "as const",
+          capabilities: ['WIFI', 'BLE'],
+          firmware_version: '1.0.0'
+        });
       },
     });
   }
@@ -71,7 +83,7 @@ export default function ProvisionPage() {
   return (
     <>
       {/* En-tête */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px' }}>
         <div>
           <button
             onClick={() => router.back()}
@@ -96,7 +108,7 @@ export default function ProvisionPage() {
         {/* Formulaire */}
         <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
-            <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>⚙️ Nouveau capteur</div>
+            <div style={{ fontFamily: 'Fraunces, serif', fontSize: '15px', fontWeight: 700, color: 'var(--cream)' }}>⚙️ Configuration matérielle</div>
           </div>
           <div style={{ padding: '24px' }}>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -114,7 +126,7 @@ export default function ProvisionPage() {
               </div>
 
               <div>
-                <label style={labelStyle}>Parcelle</label>
+                <label style={labelStyle}>Parcelle de destination</label>
                 <select
                   name="parcelle_id"
                   value={form.parcelle_id}
@@ -124,26 +136,37 @@ export default function ProvisionPage() {
                 >
                   <option value="">Sélectionner une parcelle</option>
                   {parcelles?.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
+                    <option key={p._id} value={p._id}>{p.name}</option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label style={labelStyle}>Zone</label>
-                <input
-                  name="zone_id"
-                  value={form.zone_id}
-                  onChange={handleChange}
-                  placeholder="Ex: zone-a1"
-                  required
-                  style={inputStyle}
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={labelStyle}>ID Zone</label>
+                  <input
+                    name="zone_id"
+                    value={form.zone_id}
+                    onChange={handleChange}
+                    placeholder="Ex: zone-a1"
+                    required
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Hardware</label>
+                  <input
+                    name="hardware_type"
+                    value={form.hardware_type}
+                    disabled
+                    style={{ ...inputStyle, opacity: 0.6, cursor: 'not-allowed' }}
+                  />
+                </div>
               </div>
 
               {isError && (
                 <div style={{ fontSize: '11px', color: 'var(--alert)', background: 'rgba(192,57,43,0.1)', border: '1px solid rgba(192,57,43,0.3)', padding: '10px 14px' }}>
-                  ⚠️ Erreur lors du provisionnement. Réessayez.
+                  ⚠️ Erreur lors du provisionnement. Vérifiez les types de données.
                 </div>
               )}
 
@@ -171,31 +194,31 @@ export default function ProvisionPage() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', padding: '24px', borderRadius: '4px' }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: '80px', lineHeight: 1, marginBottom: '8px' }}>📷</div>
-                    <div style={{ fontSize: '9px', color: '#666', letterSpacing: '1px', textTransform: 'uppercase' }}>QR Code</div>
+                    <div style={{ fontSize: '9px', color: '#666', letterSpacing: '1px', textTransform: 'uppercase' }}>Prêt à scanner</div>
                   </div>
                 </div>
 
                 {/* Infos */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <div style={{ background: 'var(--clay)', border: '1px solid var(--border)', padding: '12px 14px' }}>
-                    <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.5)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '4px' }}>Device ID</div>
+                    <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.5)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '4px' }}>Device ID (Base de données)</div>
                     <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--cream)', wordBreak: 'break-all' }}>{result.device_id}</div>
                   </div>
                   <div style={{ background: 'var(--clay)', border: '1px solid var(--border)', padding: '12px 14px' }}>
-                    <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.5)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '4px' }}>QR Token</div>
+                    <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.5)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '4px' }}>QR Token (Appairage)</div>
                     <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--wheat)', wordBreak: 'break-all' }}>{result.qr_token}</div>
                   </div>
                 </div>
 
                 <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.4)', letterSpacing: '1px', lineHeight: 1.6 }}>
-                  ⚠️ Conservez ce token — il ne sera affiché qu'une seule fois. Collez l'étiquette QR sur le capteur avant déploiement.
+                  ⚠️ Attention : Ce token est unique. Une fois le capteur configuré avec cet ID, il sera lié à la parcelle choisie.
                 </div>
 
                 <button
                   onClick={() => setResult(null)}
                   style={{ width: '100%', fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', padding: '10px', background: 'transparent', border: '1px solid var(--border)', color: 'var(--sand)', cursor: 'pointer' }}
                 >
-                  + Provisionner un autre capteur
+                  + Provisionner un autre appareil
                 </button>
               </div>
             ) : (
@@ -203,7 +226,7 @@ export default function ProvisionPage() {
                 <div style={{ fontSize: '48px' }}>📱</div>
                 <div style={{ fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase' }}>En attente de génération</div>
                 <div style={{ fontSize: '10px', textAlign: 'center', lineHeight: 1.6, maxWidth: '200px' }}>
-                  Remplissez le formulaire et cliquez sur "Générer le QR Code"
+                  Remplissez le profil technique pour générer l&apos;identifiant unique.
                 </div>
               </div>
             )}

@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { QueryProvider } from "@/lib/query-provider";
+import { AuthEventsListener } from "@/components/auth/AuthEventsListener";
 
 export const metadata: Metadata = {
   title: "Agriveil",
@@ -19,6 +20,7 @@ export default function RootLayout({
     <html lang="fr" className={cn(GeistSans.variable, GeistMono.variable)}>
       <body className="antialiased">
         <QueryProvider>
+          <AuthEventsListener />
           {children}
         </QueryProvider>
       </body>

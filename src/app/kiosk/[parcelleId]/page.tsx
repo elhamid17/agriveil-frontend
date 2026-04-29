@@ -1,9 +1,8 @@
-// src/app/kiosk/[parcelleId]/page.tsx
 'use client';
 
 import { use, useEffect, useState } from 'react';
 import { useParcelle } from '@/hooks/use-parcelles';
-import { useCapteursByParcelle } from '@/hooks/use-capteurs';
+import { useCapteursByParcelle, type Capteur } from '@/hooks/use-capteurs';
 import { useCapteursRealtime } from '@/hooks/use-capteurs-realtime';
 import { useActiveAlertes } from '@/hooks/use-alertes';
 
@@ -22,6 +21,7 @@ export default function KioskPage({
 
   const { data: parcelle } = useParcelle(parcelleId);
   const { data: capteurs } = useCapteursByParcelle(parcelleId);
+
   const { data: alertes }  = useActiveAlertes();
   const { donnees, isConnected } = useCapteursRealtime(parcelleId);
 
@@ -29,8 +29,10 @@ export default function KioskPage({
   const tempMoy        = allReadings.length ? (allReadings.reduce((s, d) => s + d.temperature,   0) / allReadings.length).toFixed(1) : '--';
   const humAirMoy      = allReadings.length ? (allReadings.reduce((s, d) => s + d.humidity_air,  0) / allReadings.length).toFixed(0) : '--';
   const humSolMoy      = allReadings.length ? (allReadings.reduce((s, d) => s + d.humidity_soil, 0) / allReadings.length).toFixed(0) : '--';
+  
   const alertesActives = alertes?.length ?? 0;
-  const capteursOnline = capteurs?.filter(c => c.statut === 'online').length ?? 0;
+  
+  const capteursOnline = capteurs?.filter((c: Capteur) => c.status === 'ACTIVE').length ?? 0;
 
   const borderConnected    = isConnected ? '1px solid rgba(74,124,89,0.3)'   : '1px solid rgba(200,168,118,0.18)';
   const bgConnected        = isConnected ? 'rgba(74,124,89,0.15)'            : 'rgba(200,168,118,0.05)';
@@ -59,14 +61,14 @@ export default function KioskPage({
         </div>
       </div>
 
-      {/* Nom parcelle */}
+      {/* Parcelle Info */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: '48px', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, marginBottom: '8px' }}>
             {parcelle?.name ?? 'Parcelle'}
           </div>
           <div style={{ fontSize: '12px', color: 'rgba(200,168,118,0.5)', letterSpacing: '2px', textTransform: 'uppercase' }}>
-            {parcelle?.culture} · {parcelle?.surface} ha · {capteursOnline} capteurs actifs
+            {parcelle?.culture_type ?? 'Culture'} · {parcelle?.surface_ha ?? 0} ha · {capteursOnline} actifs / {capteurs?.length ?? 0}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase', color: colorConnected, background: bgConnected, border: borderConnected, padding: '6px 14px' }}>
@@ -75,7 +77,7 @@ export default function KioskPage({
         </div>
       </div>
 
-      {/* Données principales */}
+      {/* Mesures */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
         {[
           { icon: '🌡️', val: tempMoy,   unit: '°C', label: 'Température moy.',  color: 'var(--wheat)', grad: 'linear-gradient(90deg, var(--sun), var(--wheat))' },
@@ -92,24 +94,26 @@ export default function KioskPage({
         ))}
       </div>
 
-      {/* Capteurs individuels */}
+      {/* Capteurs */}
       {capteurs && capteurs.length > 0 && (
         <div style={{ background: 'var(--earth)', border: '1px solid var(--border)', overflow: 'hidden' }}>
           <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)' }}>
             <div style={{ fontFamily: 'Fraunces, serif', fontSize: '18px', fontWeight: 700, color: 'var(--cream)' }}>📡 Capteurs individuels</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1px', background: 'var(--border)' }}>
-            {capteurs.map((c) => {
-              const rt         = donnees[c.id];
-              const batColor   = c.battery_level > 50 ? 'var(--leaf2)' : c.battery_level > 20 ? 'var(--sun)' : 'var(--alert)';
-              const dotColor   = c.statut === 'online' ? 'var(--leaf2)' : 'var(--alert)';
+            {capteurs.map((c: Capteur) => {
+              const rt = donnees[c.device_id];
+              const battery = rt?.battery_level ?? c.last_reading?.battery_level ?? 0;
+              const batColor = battery > 50 ? 'var(--leaf2)' : battery > 20 ? 'var(--sun)' : 'var(--alert)';
+              const dotColor = c.status === 'ACTIVE' ? 'var(--leaf2)' : 'var(--alert)';
+              
               return (
-                <div key={c.id} style={{ background: 'var(--earth)', padding: '20px' }}>
+                <div key={c._id} style={{ background: 'var(--earth)', padding: '20px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <div style={{ fontSize: '13px', color: 'var(--cream)' }}>{c.name}</div>
+                    <div style={{ fontSize: '13px', color: 'var(--cream)' }}>{c.device_id}</div>
                     <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: dotColor }} />
                   </div>
-                  <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)', marginBottom: '12px' }}>Zone {c.zone_id}</div>
+                  <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.5)', marginBottom: '12px' }}>Zone {c.zone_id ?? 'N/A'}</div>
                   {rt ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -129,9 +133,9 @@ export default function KioskPage({
                     <div style={{ fontSize: '11px', color: 'rgba(200,168,118,0.3)' }}>En attente de données...</div>
                   )}
                   <div style={{ marginTop: '12px', height: '3px', background: 'rgba(200,168,118,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: c.battery_level + '%', background: batColor, borderRadius: '2px' }} />
+                    <div style={{ height: '100%', width: battery + '%', background: batColor, borderRadius: '2px' }} />
                   </div>
-                  <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.35)', marginTop: '4px' }}>🔋 {c.battery_level}%</div>
+                  <div style={{ fontSize: '9px', color: 'rgba(200,168,118,0.35)', marginTop: '4px' }}>🔋 {battery}%</div>
                 </div>
               );
             })}
@@ -139,7 +143,7 @@ export default function KioskPage({
         </div>
       )}
 
-      {/* Alertes actives */}
+      {/* Alertes */}
       {alertesActives > 0 && (
         <div style={{ background: 'rgba(192,57,43,0.08)', border: '1px solid rgba(192,57,43,0.3)', padding: '16px 24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
@@ -148,29 +152,21 @@ export default function KioskPage({
               {alertesActives} alerte{alertesActives > 1 ? 's' : ''} active{alertesActives > 1 ? 's' : ''}
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {alertes?.slice(0, 3).map(a => (
-              <div key={a.id} style={{ fontSize: '12px', color: 'rgba(200,168,118,0.7)' }}>
-                · {a.title}
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
       {/* Footer */}
       <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
         <div style={{ fontSize: '10px', color: 'rgba(200,168,118,0.3)', letterSpacing: '1px' }}>
-          Agriveil · Plateforme de surveillance agricole
+          Agriveil · USSEIN Research
         </div>
         <div
           onClick={() => window.location.href = '/'}
-          style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '1px', textTransform: 'uppercase', color: 'rgba(200,168,118,0.4)', textDecoration: 'none', border: '1px solid var(--border)', padding: '4px 10px', cursor: 'pointer' }}
+          style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '1px', textTransform: 'uppercase', color: 'rgba(200,168,118,0.4)', cursor: 'pointer' }}
         >
           Dashboard
         </div>
       </div>
-
     </div>
   );
 }

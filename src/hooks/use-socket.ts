@@ -6,13 +6,16 @@ import { useAuthStore } from '@/store/auth-store';
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3003';
 
 export function useSocket() {
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const socketRef = useRef<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    const socket = io(SOCKET_URL, {
+    if (!user?.tenant_id) return;
+
+    const socket = io(`${SOCKET_URL}/realtime`, {
       auth: { token },
+      query: { tenant_id: user.tenant_id },
       transports: ['websocket'],
     });
 
@@ -31,7 +34,7 @@ export function useSocket() {
     return () => {
       socket.disconnect();
     };
-  }, [token]);
+  }, [token, user?.tenant_id]);
 
   return { socket: socketRef.current, isConnected };
 }
