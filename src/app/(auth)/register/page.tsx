@@ -10,7 +10,7 @@ export default function RegisterPage() {
   const isMobile = useIsMobile();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError]         = useState('');
+  const [errors, setErrors]       = useState<string[]>([]);
   const [form, setForm] = useState({
     tenant_name: '',
     first_name:  '',
@@ -26,7 +26,7 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setIsLoading(true);
-    setError('');
+    setErrors([]);
     try {
       await apiClient('/auth/register', {
         method: 'POST',
@@ -35,12 +35,16 @@ export default function RegisterPage() {
       router.push('/login');
     } catch (err) {
       if (err instanceof ApiError) {
-        const msg = Array.isArray((err.body as { message?: unknown })?.message)
-          ? (err.body as { message?: string[] }).message?.[0]
-          : (err.body as { message?: string })?.message;
-        setError(msg ?? err.message ?? 'Erreur lors de l\'inscription.');
+        const message = (err.body as { message?: unknown })?.message;
+        if (Array.isArray(message)) {
+          setErrors(message.filter((item): item is string => typeof item === 'string'));
+        } else if (typeof message === 'string') {
+          setErrors([message]);
+        } else {
+          setErrors([err.message ?? 'Erreur lors de l\'inscription.']);
+        }
       } else {
-        setError('Erreur lors de l\'inscription. Vérifiez vos informations.');
+        setErrors(['Erreur lors de l\'inscription. Vérifiez vos informations.']);
       }
     } finally {
       setIsLoading(false);
@@ -106,9 +110,11 @@ export default function RegisterPage() {
             <input name="password" type="password" value={form.password} onChange={handleChange} placeholder="••••••••" required style={inputStyle} />
           </div>
 
-          {error && (
+          {errors.length > 0 && (
             <div style={{ fontSize: '11px', color: 'var(--alert)', background: 'rgba(192,57,43,0.1)', border: '1px solid rgba(192,57,43,0.3)', padding: '10px 14px' }}>
-              ⚠️ {error}
+              {errors.map((error) => (
+                <div key={error}>⚠️ {error}</div>
+              ))}
             </div>
           )}
 
