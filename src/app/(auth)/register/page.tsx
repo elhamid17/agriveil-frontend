@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiClient } from '@/lib/api-client';
+import { ApiError, apiClient } from '@/lib/api-client';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 
 export default function RegisterPage() {
@@ -33,8 +33,15 @@ export default function RegisterPage() {
         body:   JSON.stringify(form),
       });
       router.push('/login');
-    } catch {
-      setError('Erreur lors de l\'inscription. Vérifiez vos informations.');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const msg = Array.isArray((err.body as { message?: unknown })?.message)
+          ? (err.body as { message?: string[] }).message?.[0]
+          : (err.body as { message?: string })?.message;
+        setError(msg ?? err.message ?? 'Erreur lors de l\'inscription.');
+      } else {
+        setError('Erreur lors de l\'inscription. Vérifiez vos informations.');
+      }
     } finally {
       setIsLoading(false);
     }

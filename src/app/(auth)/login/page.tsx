@@ -101,6 +101,13 @@ export default function LoginPage() {
           >
             {isLoading ? 'Connexion en cours...' : 'Se connecter'}
           </button>
+
+          <div style={{ textAlign: 'center', fontSize: '11px', color: 'rgba(200,168,118,0.5)' }}>
+            Pas encore de compte ?{' '}
+            <a href="/register" style={{ color: 'var(--leaf2)', textDecoration: 'none' }}>
+              Créer un compte
+            </a>
+          </div>
         </form>
       </div>
     </div>

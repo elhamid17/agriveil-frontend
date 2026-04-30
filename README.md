@@ -44,6 +44,25 @@ NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
 NEXT_PUBLIC_MAPBOX_TOKEN=your_mapbox_token
 ```
 
+### Production (Vercel)
+
+Configurer ces variables dans les environnements Vercel (`Production`, `Preview`, `Development`) :
+
+```bash
+NEXT_PUBLIC_API_URL=https://agriveil-api-gateway.onrender.com
+NEXT_PUBLIC_SOCKET_URL=https://agriveil-ingestion-service.onrender.com
+NEXT_PUBLIC_MAPBOX_TOKEN=your_mapbox_token
+```
+
+## Déploiement automatique
+
+- Ce repo inclut une CI GitHub: lint + build à chaque PR/push sur `main`/`develop`.
+- Le déploiement Vercel est automatique à chaque push uniquement si le projet Vercel est connecté au repo GitHub et à la bonne branche de production.
+- Vérifier dans Vercel:
+  - `Project > Settings > Git` : repo connecté.
+  - `Production Branch` : `main` (ou la branche que vous utilisez en prod).
+  - Variables d'environnement définies et à jour.
+
 ## Structure du projet
 src/
 ├── app/
